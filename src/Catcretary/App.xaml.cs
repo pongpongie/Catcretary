@@ -693,7 +693,8 @@ public partial class App : System.Windows.Application
             _widget?.SetData(result.AllItems, result.Briefing.Cycles, result.Projects, DateTime.Now);
             _board?.SetData(result, DateTime.Now);
 
-            if (_bubble.Mode == BubbleMode.Briefing) _bubble.ShowBriefing(result);
+            // 검색 결과 목록은 덮지 않는다. 같은 목록 모드라 Mode 만 보면 브리핑으로 바뀌어 버린다.
+            if (_bubble.ShowsBriefing) _bubble.ShowBriefing(result);
 
             if (announce)
             {

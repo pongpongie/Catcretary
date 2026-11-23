@@ -38,6 +38,13 @@ public partial class BubbleWindow : Window
 
     public BubbleMode Mode => _mode;
 
+    /// <summary>
+    /// 목록 모드가 브리핑을 보여주는 중이다. 검색 결과도 같은 목록 모드를 쓰므로,
+    /// 새로고침 결과로 목록을 바꿔 그릴 때 이 값으로 검색 결과를 덮지 않게 가린다.
+    /// </summary>
+    public bool ShowsBriefing => _mode == BubbleMode.Briefing && _listIsBriefing;
+    private bool _listIsBriefing;
+
     public BubbleWindow(PetWindow pet)
     {
         InitializeComponent();
@@ -140,6 +147,7 @@ public partial class BubbleWindow : Window
     {
         var b = result.Briefing;
         ShowList(b.HeadlineWithExtra, string.Join("  ·  ", b.Projects.Select(p => p.Line)), b.Sections, "할 일이 없다냥.");
+        _listIsBriefing = true;
         if (autoHide is { } t) StartAutoHide(t);
     }
 
@@ -147,6 +155,7 @@ public partial class BubbleWindow : Window
     public void ShowList(string headline, string subtitle, IReadOnlyList<BriefingSection> sections, string emptyText)
     {
         SetMode(BubbleMode.Briefing);
+        _listIsBriefing = false;
         BriefingHeadline.Text = headline;
         BriefingProjects.Text = subtitle;
         BriefingProjects.Visibility = subtitle.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

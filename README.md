@@ -161,6 +161,8 @@ $exe = ".\src\Catcretary\bin\Debug\net8.0-windows\Catcretary.exe"
 첫 실행 시 설정이 비어 있으면 설정 창이 먼저 뜹니다. 서버 주소·워크스페이스 slug·API 키를 넣고 `연결 테스트` 로 확인한 뒤 저장합니다.
 내 계정은 API 키 주인(`GET /api/v1/users/me/`)으로 정해지므로 이메일은 받지 않습니다.
 
+<img src="docs/images/settings.png" alt="서버 주소, 워크스페이스 slug, API 키, 브리핑 시각, 기본 프로젝트를 넣는 설정 창" width="420">
+
 ### macOS / Linux 에서 빌드
 
 WPF 프로젝트이므로 **실행은 Windows 전용**이지만, 코드 확인·CI 용도로 macOS 나 Linux 에서도 빌드할 수 있습니다.
