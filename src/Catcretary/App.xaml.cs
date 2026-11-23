@@ -40,6 +40,8 @@ public partial class App : System.Windows.Application
     private AppState _state = new();
     private bool _loading;
     private bool _exiting;
+    /// <summary>OnStartup 에서 위젯·보드를 띄우는 동안. 보드가 따로 조회를 시작하지 않게 한다.</summary>
+    private bool _starting;
     private DateTime _lastRefresh = DateTime.MinValue;
     /// <summary>앞 조회에서 본 댓글·변경 키. null 이면 첫 조회라 알리지 않는다.</summary>
     private HashSet<string>? _knownNoticeKeys;
@@ -78,8 +80,10 @@ public partial class App : System.Windows.Application
 
         SetupTray();
         SetupPet();
+        _starting = true;
         if (Config.Widget.Visible) ShowWidget();
         if (Config.Board.Visible) ShowBoard();
+        _starting = false;
         if (!Config.IsComplete) _widget?.SetStatus("Plane 연결 설정이 비어 있습니다");
 
         // --show: 시작하자마자 브리핑 말풍선. --say "문장": 시작하자마자 그 문장을 말한 것으로 처리.
@@ -245,7 +249,8 @@ public partial class App : System.Windows.Application
         _board.CalendarRequested += () => SetWidgetVisible(true);
         _board.Closed += OnBoardClosed;
         if (Latest is not null) _board.SetData(Latest, _lastRefresh);
-        else if (Config.IsComplete) _ = RefreshAsync(showBriefing: false, background: true);
+        // 시작할 때는 OnStartup 이 바로 뒤에 조회한다. 여기서도 부르면 그 조회가 대기열에 들어가 전체 새로고침이 연달아 두 번 돈다.
+        else if (Config.IsComplete && !_starting) _ = RefreshAsync(showBriefing: false, background: true);
         _board.Show();
         UpdateBusy();
     }
