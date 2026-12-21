@@ -128,8 +128,8 @@ public partial class BubbleWindow : Window
             if (value is null) continue;
             var r = ActionRows.RowDefinitions.Count;
             ActionRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var name = new TextBlock { Text = label, FontSize = 12, Margin = new Thickness(0, 0, 12, 3), Foreground = (Brush)FindResource("TextMuted") };
-            var val = new TextBlock { Text = value, FontSize = 12, Margin = new Thickness(0, 0, 0, 3), TextWrapping = TextWrapping.Wrap, MaxWidth = 300 };
+            var name = new TextBlock { Text = label, FontSize = 12, Margin = new Thickness(0, 0, 12, 4), Foreground = (Brush)FindResource("TextMuted") };
+            var val = new TextBlock { Text = value, FontSize = 12, Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap, MaxWidth = 300 };
             Grid.SetRow(name, r);
             Grid.SetRow(val, r);
             Grid.SetColumn(val, 1);

@@ -17,6 +17,22 @@
             <SolidColorBrush x:Key="Accent"      Color="#2563EB"/>
             <SolidColorBrush x:Key="Danger"      Color="#DC2626"/>
             <SolidColorBrush x:Key="Hover"       Color="#F0F3F7"/>
+            <SolidColorBrush x:Key="Pressed"     Color="#E6EAF0"/>
+            <SolidColorBrush x:Key="BorderStrong" Color="#C9CED6"/>
+            <SolidColorBrush x:Key="AccentHover" Color="#1D4ED8"/>
+            <SolidColorBrush x:Key="Positive"    Color="#059669"/>
+
+            <!-- Tab 키로 이동할 때만 보이는 focus 표시 -->
+            <Style x:Key="FocusRing">
+                <Setter Property="Control.Template">
+                    <Setter.Value>
+                        <ControlTemplate>
+                            <Rectangle Margin="-3" RadiusX="8" RadiusY="8" Stroke="{StaticResource Accent}"
+                                       StrokeThickness="2" SnapsToDevicePixels="True"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
             <!-- 위젯 테마 키의 기본값(밝게). 위젯 창과 그 메뉴는 WidgetPalette.ApplyTo 로 덮는다. -->
             <SolidColorBrush x:Key="W.Text"      Color="#1B1F24"/>
@@ -51,6 +67,7 @@
                 <Setter Property="Padding" Value="12,6"/>
                 <Setter Property="FontFamily" Value="{x:Static local:App.UiFont}"/>
                 <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
@@ -61,9 +78,6 @@
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="b" Property="Background" Value="{StaticResource Hover}"/>
-                                </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter Property="Opacity" Value="0.45"/>
                                 </Trigger>
@@ -71,24 +85,103 @@
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+                <!-- hover·pressed 는 Background 로 바꾼다. Primary 가 자기 색으로 덮을 수 있게 템플릿 대신 스타일 trigger 에 둔다. -->
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{StaticResource Hover}"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                        <Setter Property="Background" Value="{StaticResource Pressed}"/>
+                    </Trigger>
+                </Style.Triggers>
             </Style>
 
             <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Flat}">
                 <Setter Property="Background" Value="{StaticResource Accent}"/>
                 <Setter Property="Foreground" Value="White"/>
                 <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{StaticResource AccentHover}"/>
+                        <Setter Property="BorderBrush" Value="{StaticResource AccentHover}"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                        <Setter Property="Background" Value="{StaticResource AccentHover}"/>
+                    </Trigger>
+                </Style.Triggers>
             </Style>
+
+            <!-- 입력칸. 테두리 hairline, 마우스를 올리면 한 단계 진하게, 입력 중이면 강조색. -->
+            <ControlTemplate x:Key="InputTemplate" TargetType="Control">
+                <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" SnapsToDevicePixels="True">
+                    <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Opacity" Value="0.45"/>
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
 
             <Style TargetType="TextBox">
                 <Setter Property="FontFamily" Value="{x:Static local:App.UiFont}"/>
-                <Setter Property="Padding" Value="6,5"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="Padding" Value="8,6"/>
+                <Setter Property="Background" Value="{StaticResource Surface}"/>
                 <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+                <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template" Value="{StaticResource InputTemplate}"/>
             </Style>
 
-            <Style TargetType="CheckBox">
+            <!-- 밑줄만 있는 입력칸(말풍선). 둥근 모서리가 밑줄 끝을 휘게 하지 않도록 템플릿 없이 기본 모양에 가깝게 둔다. -->
+            <Style x:Key="UnderlineInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TextBox">
+                            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+                                <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="PasswordBox">
+                <Setter Property="FontFamily" Value="{x:Static local:App.UiFont}"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="Padding" Value="8,6"/>
+                <Setter Property="Background" Value="{StaticResource Surface}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template" Value="{StaticResource InputTemplate}"/>
+            </Style>
+
+            <!-- 설정 창 체크박스: 위젯 체크박스 모양에 키보드 focus 를 더한다. -->
+            <Style TargetType="CheckBox" BasedOn="{StaticResource W.Check}">
                 <Setter Property="FontFamily" Value="{x:Static local:App.UiFont}"/>
                 <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                <Setter Property="Focusable" Value="True"/>
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             </Style>
 
         </ResourceDictionary>

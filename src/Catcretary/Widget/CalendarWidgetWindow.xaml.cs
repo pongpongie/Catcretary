@@ -517,13 +517,13 @@ public partial class CalendarWidgetWindow : Window
         var isToday = date == _today;
         var holiday = w.ShowHolidays ? KoreanCalendar.HolidayName(date, w.ExtraHolidays) : null;
 
-        var head = new DockPanel { LastChildFill = true, Height = HeadLineHeight, Margin = new Thickness(5, 1, 5, 0) };
+        var head = new DockPanel { LastChildFill = true, Height = HeadLineHeight, Margin = new Thickness(4, 1, 4, 0) };
         var number = new TextBlock
         {
             // 5주 보기와 월 보기 앞뒤 칸은 달이 섞이므로 모든 칸에 월을 붙인다.
             Text = $"{date.Month}/{date.Day}",
             FontSize = BaseFont + 1,
-            FontWeight = isToday ? FontWeights.Bold : FontWeights.SemiBold,
+            FontWeight = isToday ? FontWeights.SemiBold : FontWeights.Medium,
             VerticalAlignment = VerticalAlignment.Center,
         };
         number.SetResourceReference(TextBlock.ForegroundProperty,
@@ -541,7 +541,7 @@ public partial class CalendarWidgetWindow : Window
             {
                 Text = $"+{hidden.Count}",
                 FontSize = BaseFont - 2,
-                FontWeight = FontWeights.SemiBold,
+                FontWeight = FontWeights.Medium,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(4, 0, 0, 0),
                 ToolTip = string.Join("\n", hidden.Select(i => $"{i.Key}  {i.Name}")),
@@ -554,7 +554,7 @@ public partial class CalendarWidgetWindow : Window
         // 오른쪽 끝 표기: 공휴일이면 공휴일 이름(칸이 좁으니 음력은 툴팁으로), 아니면 음력.
         var label = new TextBlock
         {
-            FontSize = BaseFont - 2.5,
+            FontSize = BaseFont - 2,
             TextAlignment = TextAlignment.Right,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
@@ -570,7 +570,7 @@ public partial class CalendarWidgetWindow : Window
         {
             label.Text = l2.Short;
             label.ToolTip = l2.Long;
-            label.FontWeight = l2.Day == 1 ? FontWeights.SemiBold : FontWeights.Normal;
+            label.FontWeight = l2.Day == 1 ? FontWeights.Medium : FontWeights.Normal;
             label.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
         }
         head.Children.Add(label);
@@ -604,8 +604,8 @@ public partial class CalendarWidgetWindow : Window
             Child = text,
             Height = ItemLineHeight - 1,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(5, 1, 5, 0),
-            Padding = new Thickness(4, 0, 2, 0),
+            Margin = new Thickness(4, 1, 4, 0),
+            Padding = new Thickness(4, 0, 4, 0),
             BorderThickness = new Thickness(3, 0, 0, 0),
             BorderBrush = bar,
             CornerRadius = new CornerRadius(openLeft ? 0 : 2, openRight ? 0 : 2, openRight ? 0 : 2, openLeft ? 0 : 2),
