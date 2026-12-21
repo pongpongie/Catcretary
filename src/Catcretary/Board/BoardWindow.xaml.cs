@@ -385,14 +385,15 @@ public partial class BoardWindow : Window
 
     private Border BuildColumn(ColumnDef def, List<BriefingItem> cards, bool hideCards)
     {
-        var header = new DockPanel { Margin = new Thickness(4, 2, 4, 8), LastChildFill = false };
-        var dot = new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(4.5), Background = Frozen(def.Color), Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
-        var title = new TextBlock { Text = def.Title, FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var header = new DockPanel { Margin = new Thickness(4, 0, 4, 8), LastChildFill = false };
+        var dot = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Frozen(def.Color), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        var title = new TextBlock { Text = def.Title, FontSize = 13, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center };
         var count = new TextBlock
         {
             Text = hideCards ? $"{cards.Count} (숨김)" : $"{cards.Count}",
-            FontSize = 12, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            FontSize = 12, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
         };
+        System.Windows.Documents.Typography.SetNumeralAlignment(count, FontNumeralAlignment.Tabular);
         count.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
         header.Children.Add(dot);
         header.Children.Add(title);
@@ -423,35 +424,52 @@ public partial class BoardWindow : Window
 
     private Border BuildCard(BriefingItem item)
     {
-        var key = new TextBlock { Text = item.Key, FontSize = 11, FontFamily = new FontFamily("Consolas, Segoe UI") };
+        var key = new TextBlock { Text = item.Key, FontSize = 12, FontFamily = new FontFamily("Consolas, Segoe UI") };
         key.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
-        var name = new TextBlock { Text = item.Name, FontSize = 12.5, TextWrapping = TextWrapping.Wrap, MaxHeight = 36, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 4) };
+        var name = new TextBlock
+        {
+            Text = item.Name, FontSize = 13, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = 18, MaxHeight = 36,
+            Margin = new Thickness(0, 4, 0, 4),
+        };
 
         var bottom = new DockPanel { LastChildFill = true };
-        var due = new TextBlock { Text = item.Due is null ? "" : item.DueText, FontSize = 11 };
+        var due = new TextBlock { Text = item.Due is null ? "" : item.DueText, FontSize = 12 };
+        System.Windows.Documents.Typography.SetNumeralAlignment(due, FontNumeralAlignment.Tabular);
         due.SetResourceReference(TextBlock.ForegroundProperty, item.IsOverdue && item.IsOpen ? "W.Danger" : "W.Muted");
         DockPanel.SetDock(due, Dock.Right);
         bottom.Children.Add(due);
         var assignee = new TextBlock
         {
-            Text = item.AssigneeText, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis,
+            Text = item.AssigneeText, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(0, 0, 8, 0),
         };
         assignee.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
         bottom.Children.Add(assignee);
 
-        var stack = new StackPanel();
+        var stack = new StackPanel { Margin = new Thickness(12, 8, 12, 8) };
         stack.Children.Add(key);
         stack.Children.Add(name);
         stack.Children.Add(bottom);
 
+        // 우선순위는 왼쪽 가장자리의 3px 막대로만 보인다. 테두리는 다른 카드와 같은 hairline 이다.
+        // 막대 반경은 카드 반경 6 에서 테두리 1 을 뺀 5.
+        var content = new Grid();
+        content.Children.Add(stack);
+        var bar = PriorityBrush(item.Priority);
+        if (bar is not null)
+            content.Children.Add(new Border
+            {
+                Width = 3, HorizontalAlignment = HorizontalAlignment.Left,
+                Background = bar, CornerRadius = new CornerRadius(5, 0, 0, 5),
+            });
+
         var card = new Border
         {
-            Child = stack,
+            Child = content,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(9, 6, 9, 7),
-            Margin = new Thickness(0, 0, 0, 6),
+            Margin = new Thickness(0, 0, 0, 8),
             Cursor = Cursors.Hand,
             Tag = item,
             ToolTip = $"{item.Key}  {item.Name}\n{item.ProjectName}\n{item.StateName} · {PriorityLabel(item)} · {item.AssigneeText}"
@@ -459,13 +477,9 @@ public partial class BoardWindow : Window
         };
         card.SetResourceReference(Border.BackgroundProperty, "W.Card");
         card.SetResourceReference(Border.BorderBrushProperty, "W.Grid");
-        // 우선순위가 있으면 왼쪽 테두리를 두껍게 해 그 색을 보인다.
-        var bar = PriorityBrush(item.Priority);
-        if (bar is not null)
-        {
-            card.BorderBrush = bar;
-            card.BorderThickness = new Thickness(3, 1, 1, 1);
-        }
+        // hover 상태: 테두리만 한 단계 진하게. 누를 수 있는 카드라는 것을 보인다.
+        card.MouseEnter += (_, _) => card.SetResourceReference(Border.BorderBrushProperty, "W.Muted");
+        card.MouseLeave += (_, _) => card.SetResourceReference(Border.BorderBrushProperty, "W.Grid");
         if (item.IsDone) card.Opacity = 0.5;
 
         card.MouseLeftButtonDown += Card_MouseLeftButtonDown;
@@ -481,11 +495,15 @@ public partial class BoardWindow : Window
 
     private Button BuildAddButton(ColumnDef def)
     {
-        var text = new TextBlock { Text = "＋ 새 작업 항목", FontSize = 12 };
+        var icon = new TextBlock { Text = "", Style = (Style)FindResource("Icon"), Width = 12, Margin = new Thickness(0, 0, 8, 0) };
+        var text = new TextBlock { Text = "새 작업 항목", FontSize = 12 };
         text.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
+        var label = new StackPanel { Orientation = Orientation.Horizontal };
+        label.Children.Add(icon);
+        label.Children.Add(text);
         var button = new Button
         {
-            Content = text,
+            Content = label,
             Style = (Style)FindResource("Nav"),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
@@ -582,13 +600,13 @@ public partial class BoardWindow : Window
 
         if (editing is not null)
         {
-            var key = new TextBlock { Text = $"{editing.Key}  ·  {editing.StateName}", FontSize = 11, Margin = new Thickness(0, 0, 0, 2) };
+            var key = new TextBlock { Text = $"{editing.Key}  ·  {editing.StateName}", FontSize = 12, Margin = new Thickness(0, 0, 0, 4) };
             key.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
             stack.Children.Add(key);
         }
         else if (SelectedProject is null && _data is not null)
         {
-            var projectBox = new ComboBox { Margin = new Thickness(0, 0, 0, 6), FontSize = 11.5, MinHeight = 24, IsEnabled = !_addBusy };
+            var projectBox = new ComboBox { Margin = new Thickness(0, 0, 0, 8), FontSize = 12, MinHeight = 28, IsEnabled = !_addBusy };
             foreach (var p in _data.Projects.OrderBy(p => p.Identifier))
                 projectBox.Items.Add(new ComboBoxItem { Content = $"{p.Identifier}  {p.Name}", Tag = p });
             // 이번에 고른 프로젝트 → 설정의 기본 프로젝트 → 첫 프로젝트 순으로 고른다.
@@ -614,7 +632,7 @@ public partial class BoardWindow : Window
         var title = new TextBox
         {
             Text = _addDraft,
-            FontSize = 12.5,
+            FontSize = 13,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(0, 2, 0, 2),
@@ -628,7 +646,7 @@ public partial class BoardWindow : Window
         var hint = new TextBlock
         {
             Text = "작업 제목",
-            FontSize = 12.5,
+            FontSize = 13,
             Margin = new Thickness(2, 2, 0, 0),
             IsHitTestVisible = false,
             Visibility = _addDraft.Length == 0 ? Visibility.Visible : Visibility.Collapsed,
@@ -644,7 +662,7 @@ public partial class BoardWindow : Window
             hint.Visibility = title.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         };
 
-        var chips = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var chips = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         chips.Children.Add(Chip("priority", "", "우선순위"));
         chips.Children.Add(Chip("date", "", "날짜"));
         chips.Children.Add(Chip("assignee", "", "담당자"));
@@ -657,8 +675,8 @@ public partial class BoardWindow : Window
             var panel = new Border
             {
                 Margin = new Thickness(0, 4, 0, 0),
-                Padding = new Thickness(6),
-                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(8),
+                CornerRadius = new CornerRadius(4),
                 Child = _addPanel switch
                 {
                     "priority" => BuildPriorityPanel(),
@@ -675,8 +693,8 @@ public partial class BoardWindow : Window
             Text = editing is not null
                 ? (_addBusy ? "저장하는 중…" : "Enter 저장 · Esc 취소")
                 : (_addBusy ? "등록하는 중…" : "Enter 등록 · Esc 닫기"),
-            FontSize = 11,
-            Margin = new Thickness(0, 6, 0, 0),
+            FontSize = 12,
+            Margin = new Thickness(0, 8, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Right,
         };
         keys.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
@@ -686,9 +704,9 @@ public partial class BoardWindow : Window
         {
             Child = stack,
             CornerRadius = new CornerRadius(6),
-            BorderThickness = new Thickness(1.5),
-            Padding = new Thickness(9, 7, 9, 7),
-            Margin = editing is not null ? new Thickness(0, 0, 0, 6) : new Thickness(0, 4, 0, 0),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(12, 8, 12, 8),
+            Margin = editing is not null ? new Thickness(0, 0, 0, 8) : new Thickness(0, 4, 0, 0),
             Tag = editing is not null ? "editor" : null,
         };
         editor.SetResourceReference(Border.BackgroundProperty, "W.Card");
@@ -742,8 +760,8 @@ public partial class BoardWindow : Window
     /// <summary>Plane 의 속성 버튼처럼 테두리 있는 작은 버튼. 누르면 그 패널을 펼치거나 접는다.</summary>
     private Button Chip(string key, string glyph, string placeholder)
     {
-        var icon = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 11, Margin = new Thickness(0, 0, 4, 0) };
-        var text = new TextBlock { Text = placeholder, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 140, VerticalAlignment = VerticalAlignment.Center };
+        var icon = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 12, Margin = new Thickness(0, 0, 4, 0) };
+        var text = new TextBlock { Text = placeholder, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 140, VerticalAlignment = VerticalAlignment.Center };
         text.Tag = placeholder;
         _chipTexts[key] = text;
 
@@ -751,7 +769,7 @@ public partial class BoardWindow : Window
         {
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(6, 2, 7, 2),
+            Padding = new Thickness(8, 2, 8, 2),
             Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, text } },
         };
         body.SetResourceReference(Border.BorderBrushProperty, _addPanel == key ? "W.TodayRing" : "W.Grid");
@@ -831,7 +849,7 @@ public partial class BoardWindow : Window
         {
             var dot = new Border
             {
-                Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 7, 0),
+                Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0),
                 Background = PriorityBrush(p) ?? Frozen("#9CA3AF"), VerticalAlignment = VerticalAlignment.Center,
             };
             var text = new TextBlock { Text = PriorityText(p), FontSize = 12, FontWeight = p == _addPriority ? FontWeights.SemiBold : FontWeights.Normal };
@@ -840,7 +858,7 @@ public partial class BoardWindow : Window
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { dot, text } },
                 Style = (Style)FindResource("Nav"),
                 HorizontalAlignment = HorizontalAlignment.Left, // Nav 템플릿은 내용을 가운데에 둔다.
-                Padding = new Thickness(6, 3, 6, 3),
+                Padding = new Thickness(8, 4, 8, 4),
             };
             var value = p;
             row.Click += (_, _) =>
@@ -896,7 +914,7 @@ public partial class BoardWindow : Window
             if (Mouse.Captured is CalendarItem) Mouse.Capture(null);
         };
 
-        var hint = new TextBlock { Text = "하루 = 마감일 · 드래그/Shift+클릭 = 기간", FontSize = 10.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 4, 2, 4) };
+        var hint = new TextBlock { Text = "하루 = 마감일 · 드래그/Shift+클릭 = 기간", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 4, 2, 4) };
         hint.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
 
         var buttons = new WrapPanel();
@@ -922,9 +940,9 @@ public partial class BoardWindow : Window
 
     private Button SmallButton(string text, Action action)
     {
-        var label = new TextBlock { Text = text, FontSize = 11 };
+        var label = new TextBlock { Text = text, FontSize = 12 };
         label.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
-        var button = new Button { Content = label, Style = (Style)FindResource("Nav"), Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(0, 0, 2, 0) };
+        var button = new Button { Content = label, Style = (Style)FindResource("Nav"), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 4, 0) };
         button.Click += (_, _) => action();
         return button;
     }
@@ -955,7 +973,7 @@ public partial class BoardWindow : Window
                 FontSize = 12,
                 Style = (Style)FindResource("W.Check"),
                 IsChecked = selected.Contains(id),
-                Margin = new Thickness(2, 2, 2, 3),
+                Margin = new Thickness(0, 2, 0, 2),
             };
             check.Click += (_, _) =>
             {
@@ -970,7 +988,7 @@ public partial class BoardWindow : Window
 
     private static TextBlock Note(string text)
     {
-        var t = new TextBlock { Text = text, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2) };
+        var t = new TextBlock { Text = text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2) };
         t.SetResourceReference(TextBlock.ForegroundProperty, "W.Muted");
         return t;
     }

@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:Catcretary"
         Title="Catcretary 캘린더"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        ResizeMode="CanResize" ShowInTaskbar="False" ShowActivated="False"
+        ResizeMode="CanResize" ShowInTaskbar="False" ShowActivated="False" UseLayoutRounding="True"
         MinWidth="300" MinHeight="240" Width="560" Height="480">
 
     <!-- 테두리 없는 창의 크기 조절. 고정 모드에서는 코드가 ResizeBorderThickness 를 0 으로 바꾼다. -->
@@ -43,7 +43,7 @@
         <Style x:Key="Nav" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="7,4"/>
+            <Setter Property="Padding" Value="8,4"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
@@ -57,6 +57,12 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="b" Property="Background" Value="{DynamicResource W.ItemFill}"/>
                             </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource W.Grid}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -64,7 +70,7 @@
         </Style>
     </Window.Resources>
 
-    <Border x:Name="Frame" CornerRadius="10" Padding="10,6,10,8" BorderThickness="1"
+    <Border x:Name="Frame" CornerRadius="12" Padding="12,8,12,12" BorderThickness="1"
             BorderBrush="{DynamicResource W.Grid}"
             MouseRightButtonUp="Frame_MouseRightButtonUp">
         <Grid>
@@ -83,9 +89,9 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="TitleText" FontSize="16" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="LockIcon" Style="{StaticResource Icon}" Text="&#xE72E;" FontSize="11"
-                               Margin="6,2,0,0" ToolTip="위치·크기 고정됨" Visibility="Collapsed"/>
+                    <TextBlock x:Name="TitleText" FontSize="16" FontWeight="Medium"/>
+                    <TextBlock x:Name="LockIcon" Style="{StaticResource Icon}" Text="&#xE72E;" FontSize="12"
+                               Margin="8,0,0,0" ToolTip="위치·크기 고정됨" Visibility="Collapsed"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button x:Name="PrevButton" Style="{StaticResource Nav}" Click="Prev_Click" ToolTip="이전 달">
@@ -103,7 +109,7 @@
                 </StackPanel>
             </Grid>
 
-            <UniformGrid x:Name="WeekHeader" Grid.Row="1" Columns="7" Rows="1" Margin="0,6,0,2"/>
+            <UniformGrid x:Name="WeekHeader" Grid.Row="1" Columns="7" Rows="1" Margin="0,8,0,4"/>
 
             <!-- 한 줄 = 한 주. 주마다 7열 Grid 를 코드로 만든다(기간 막대가 여러 칸에 걸치도록). -->
             <UniformGrid x:Name="DayGrid" Grid.Row="2" Columns="1" SizeChanged="DayGrid_SizeChanged"/>
@@ -114,7 +120,7 @@
                         BorderBrush="{DynamicResource W.TodayRing}" Background="{DynamicResource W.TodayFill}"/>
             </Canvas>
 
-            <TextBlock x:Name="StatusText" Grid.Row="3" FontSize="10.5" Margin="2,6,0,0"
+            <TextBlock x:Name="StatusText" Grid.Row="3" FontSize="12" Margin="4,8,0,0"
                        Foreground="{DynamicResource W.Muted}" TextTrimming="CharacterEllipsis"/>
         </Grid>
     </Border>
